@@ -123,7 +123,7 @@ need DMD / NITYMED / UTA-RLDD / MRL Eye, downloaded from their owners (see Data 
 ```bash
 pip install -r requirements.txt            # Python 3.12 (carla / torch only needed for the simulator / foundation-model parts)
 mkdir -p models && curl -L -o models/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-python src/dms_core.py && python src/signals.py && python src/drowsiness.py && python src/escalation.py   # self-checks (also in CI)
+python src/dms_core.py && python src/signals.py && python src/drowsiness.py && python src/escalation.py   # self-checks (CI runs all but signals.py, which needs MediaPipe)
 
 python scripts/run_clip.py <video.mp4 | camera-index> --show [--eye ear]           # one video or camera, live overlay
 bash run_suite.sh scenarios/synthetic.toml                                        # suite → scores → PDF report (Linux / WSL)

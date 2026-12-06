@@ -6,7 +6,7 @@ Scoring rules: [`METHOD.md`](METHOD.md) section 4.
 | # | Question | Answer in one line |
 |---|---|---|
 | E1 | Does the pipeline work where labels are exact? | Synthetic drivers: 15/18 warnings on time, 0 false alerts |
-| E2 | How does it do on real drivers? | DMD: 7/66 → 22/49 (0.31-0.59) at 19 false alerts/h, mostly by fixing the test setup; still far from production |
+| E2 | How does it do on real drivers? | DMD: 7/66 → 22/49 (0.32-0.59) at 19 false alerts/h, mostly by fixing the test setup; still far from production |
 | E3 | Which eye / gaze signal? | EAR beats the blink score on DMD (30-31/49, more false alerts); gaze only 2-3/12; tuning one threshold does not transfer |
 | E4 | Do foundation models help? | DINOv2 / CLIP probes ≈ simple eyelid signals (~0.97); zero-shot CLIP is weak |
 | E5 | Do VLMs help? | Near chance on eyelids, seconds per frame: offline use only |
@@ -249,7 +249,8 @@ do more than beep. What do regulations and car makers actually do? Sources check
   **intervention = more sensitive Forward Support** (collision warning / AEB at least 200 ms earlier for an impaired driver) with
   Lane Support; it may not be reset by the driver. Slowing down is **not** scored for drowsiness. "Assisted Mode" is eligible for
   sleep. A driver is **unresponsive** when the eyes stay closed ≥ 6 s or the gaze does not return within 3 s of a distraction
-  warning; the Emergency Function then starts by 12-13 s. Our existing MRM at 13 s closed / 14 s away matches that timeline.
+  warning; the Emergency Function then starts by 12-13 s. Our MRM starts at 13 s closed / 14 s away: these are the SD-202 test hold times, not the definition, so it may start later than
+  the rule allows; classifying at 6 s / 3 s is the planned change.
 - **EU DDAW** (Reg. 2021/1341): warning at KSS ≥ 8; **ADDW** (Reg. 2023/2590): distraction warning. Warnings only.
 - Production: VW Emergency Assist, Volvo EX90 and Ford BlueCruise slow / stop the car for an **unresponsive** driver; Mercedes and
   BMW details only from secondary sources. No production system that slows a merely drowsy driver was found in the sources checked.

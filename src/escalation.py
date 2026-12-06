@@ -1,7 +1,9 @@
 """Escalation for an inattentive / unresponsive driver (Euro NCAP 2026 idea): warn -> slow -> minimal-risk stop in lane.
 Pure Python, no CARLA: step() returns (level, target speed) and the CARLA demo applies it."""
 
-# [SD-202] unresponsive driver: eyes closed >= 13 s or gaze away >= 14 s. SLOW_S, SLOW_KMH, MRM_DECEL, RECOVER_S are our assumptions.
+# MRM trigger = SD-202 test hold times (eyes closed 13 s / gaze away 14 s), NOT the definition: Euro NCAP Driver Engagement
+# calls a driver unresponsive at eyes closed >= 6 s or no gaze return 3 s after a warning (emergency function by ~12-13 s),
+# so this MRM may start later than the rule allows; classifying at 6 s / 3 s is the planned change. SLOW_S, SLOW_KMH, MRM_DECEL, RECOVER_S are our assumptions.
 UNRESP_CLOSED_S, UNRESP_AWAY_S = 13.0, 14.0
 SLOW_S, SLOW_KMH, MRM_DECEL, RECOVER_S = 8.0, 60.0, 2.0, 2.0
 
