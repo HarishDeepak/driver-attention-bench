@@ -24,6 +24,7 @@ def wilson(k, n, z=1.96):
 def score_run(events, warns, tol=None):
     """events: [(kind, t_start, t_end)], warns: [(t, kind)] -> rows (event, kind, t_expected, t_warn, err, outcome)."""
     rows, used = [], set()
+    warns = [w for w in warns if w[1] in KIND_OF]  # SD-202 kinds only: eyes_off_road / dms_unavailable are not scored
     for i, (ek, t0, t1) in enumerate(events):
         for wk, req in REQ[ek].items():
             if t1 - t0 < req:
@@ -47,7 +48,7 @@ def in_scope(ranges, t):
 
 def apply_scope(events, warns, scope):
     """scope: {kind: [(t0, t1)]} of one clip -> events starting inside their kind's scope, warnings inside theirs."""
-    return ([e for e in events if in_scope(scope.get(e[0], []), e[1])], [w for w in warns if in_scope(scope.get(KIND_OF[w[1]], []), w[0])])
+    return ([e for e in events if in_scope(scope.get(e[0], []), e[1])], [w for w in warns if in_scope(scope.get(KIND_OF.get(w[1]), []), w[0])])
 
 
 def calib_end(fr):

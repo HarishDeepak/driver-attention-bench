@@ -1,7 +1,7 @@
 """Escalation for an inattentive / unresponsive driver (Euro NCAP 2026 idea): warn -> slow -> minimal-risk stop in lane.
 Pure Python, no CARLA: step() returns (level, target speed) and the CARLA demo applies it."""
 
-# MRM trigger = SD-202 test hold times (eyes closed 13 s / gaze away 14 s), NOT the definition: Euro NCAP Driver Engagement
+# MRM trigger = SD-202 test hold times (eyes closed 13 s / gaze away, or a closed/away mix, 14 s), NOT the definition: Euro NCAP Driver Engagement
 # calls a driver unresponsive at eyes closed >= 6 s or no gaze return 3 s after a warning (emergency function by ~12-13 s),
 # so this MRM may start later than the rule allows; classifying at 6 s / 3 s is the planned change. SLOW_S, SLOW_KMH, MRM_DECEL, RECOVER_S are our assumptions.
 UNRESP_CLOSED_S, UNRESP_AWAY_S = 13.0, 14.0
@@ -28,14 +28,15 @@ class Escalation:
         self.away0 = (t if self.away0 is None else self.away0) if away else None
         inatt = closed or away
         self.inatt0 = (t if self.inatt0 is None else self.inatt0) if inatt else None
-        self.att0 = None if inatt else (t if self.att0 is None else self.att0)
+        # recovery needs eyes seen open: unknown eyes (dark lenses) used to count as attentive and cancelled an MRM after 2 s
+        self.att0 = (t if self.att0 is None else self.att0) if closed is False and not away else None
 
         if self.level == "stopped":
             return self.level, 0.0
         if self.level != "ok" and self.att0 is not None and t - self.att0 >= RECOVER_S:
             self.level, self.target = "ok", self.cruise
         elif (self.closed0 is not None and t - self.closed0 >= UNRESP_CLOSED_S) or \
-                (self.away0 is not None and t - self.away0 >= UNRESP_AWAY_S) or self.level == "mrm":
+                (self.inatt0 is not None and t - self.inatt0 >= UNRESP_AWAY_S) or self.level == "mrm":  # away or a closed/away mix
             if self.level != "mrm":  # start the ramp from the current speed, once
                 self.target = min(self.target, speed_kmh)
             self.level = "mrm"
@@ -46,7 +47,7 @@ class Escalation:
                 self.level = "stopped"
         elif self.inatt0 is not None and t - self.inatt0 >= SLOW_S and self.level in ("warning", "slowing"):
             self.level, self.target = "slowing", SLOW_KMH
-        elif warned and self.level == "ok":
+        elif set(warned) - {"dms_unavailable"} and self.level == "ok":  # "unavailable" is a notice, not inattention
             self.level = "warning"
         return self.level, self.target
 
@@ -85,4 +86,16 @@ if __name__ == "__main__":
     e, m = Escalation(), Monitor()
     lv = [e.step(i / 20, True, False, m.step(i / 20, True, False), 60.0, drowsy=3)[0] for i in range(int(13 * 20) + 1)]
     assert lv[0] == "degraded" and lv[-1] == "mrm", lv[-1]
+    # closed/away mix (away 2.4 s, closed 1.4 s, repeated): eyes_off_road warns, then slowing, then the MRM at 14 s of inattention
+    e, m, lv = Escalation(), Monitor(), {}
+    for i in range(30 * 20):
+        t = i / 20
+        c = t % 3.8 >= 2.4
+        lv.setdefault(e.step(t, c, not c, m.step(t, c, not c), 80.0)[0], t)
+    assert list(lv) == ["ok", "warning", "slowing", "mrm"] and lv["mrm"] == 14.0, lv
+    # unknown eyes (None) are not attention: an MRM is not cancelled by 2 s behind dark lenses
+    e, m = Escalation(), Monitor()
+    for i in range(16 * 20):
+        e.step(i / 20, True, False, m.step(i / 20, True, False), 60.0)
+    assert e.level == "mrm" and e.step(16.0, None, False, [], 40.0)[0] == e.step(19.0, None, False, [], 40.0)[0] == "mrm"
     print("escalation OK", unresp, recover)

@@ -139,6 +139,15 @@ look-away episode (a long closure stays sleep, not distraction). A first version
 distraction warning during a real eye closure; the bounded version was re-checked on all data: synthetic 15/18 with 0 false
 alerts and DMD identical on every arm. The 0.5 s bound comes from one take.
 
+**Second timer gap, found by a thought experiment (2026-12-07):** the distraction and closure timers reset each other, so a mix
+such as away 2.4 s / closed 1.4 s, repeated, never warned and never escalated (the SD-202 tests check one behaviour at a time, so
+the scores could not show it). Added outside SD-202: `eyes_off_road` (closed or away in any mix for 3 s, only if no SD-202 warning
+came in that episode), the MRM also after 14 s of any inattention, recovery only with eyes seen open (unknown eyes used to cancel an
+MRM after 2 s), and `dms_unavailable` after 10 s of unobservable eyes (Driver Engagement: tell the driver within 10 s). The scorer
+leaves the two new kinds out. Regression on 57 saved recordings: SD-202 warnings identical in all 57; `eyes_off_road` fired 9 times
+(DMD drowsy/gaze sessions, NITYMED, drowsy RLDD; 0 on alert RLDD videos), `dms_unavailable` 12 (synthetic sunglasses, the RLDD video
+with 80 % unknown eyes, where the MRM is now no longer cancelled and reaches standstill).
+
 ## E9. Real infrared: MRL Eye (night-time proxy)
 
 DMD no longer publishes IR video (all three DMD sets are RGB-only now), so real IR comes from the MRL Eye Dataset: 84,898 cropped
