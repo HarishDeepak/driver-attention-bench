@@ -147,6 +147,12 @@ MRM after 2 s), and `dms_unavailable` after 10 s of unobservable eyes (Driver En
 leaves the two new kinds out. Regression on 57 saved recordings: SD-202 warnings identical in all 57; `eyes_off_road` fired 9 times
 (DMD drowsy/gaze sessions, NITYMED, drowsy RLDD; 0 on alert RLDD videos), `dms_unavailable` 12 (synthetic sunglasses, the RLDD video
 with 80 % unknown eyes, where the MRM is now no longer cancelled and reaches standstill).
+A follow-up logic review (each candidate reproduced with the real code) added one more fix: after recovery from slowing or an MRM
+the target speed climbs back at 2 m/s² instead of jumping to cruise in one step. Kept as known limits, not changed (they would move
+SD-202 warning times, and the DMD/synthetic labels were not reachable for a full re-score): a single "unknown" frame inside a closure
+restarts its timer (upstream, the 3-frame median and the 0.5 s face-loss hold make such single frames rare); a face lost with no
+YuNet face reads as "eyes open, away", so a slump out of frame gives a distraction, not a sleep warning; timers start at the first
+closed / away sample, so warnings can be up to one frame interval late (0.04 s at 25 Hz, up to 0.2 s at 5 Hz or after dropped frames).
 
 ## E9. Real infrared: MRL Eye (night-time proxy)
 

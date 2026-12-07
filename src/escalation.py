@@ -34,7 +34,7 @@ class Escalation:
         if self.level == "stopped":
             return self.level, 0.0
         if self.level != "ok" and self.att0 is not None and t - self.att0 >= RECOVER_S:
-            self.level, self.target = "ok", self.cruise
+            self.level = "ok"  # target ramps back up below, no jump to cruise after slowing / an MRM
         elif (self.closed0 is not None and t - self.closed0 >= UNRESP_CLOSED_S) or \
                 (self.inatt0 is not None and t - self.inatt0 >= UNRESP_AWAY_S) or self.level == "mrm":  # away or a closed/away mix
             if self.level != "mrm":  # start the ramp from the current speed, once
@@ -49,6 +49,8 @@ class Escalation:
             self.level, self.target = "slowing", SLOW_KMH
         elif set(warned) - {"dms_unavailable"} and self.level == "ok":  # "unavailable" is a notice, not inattention
             self.level = "warning"
+        if self.level in ("ok", "warning"):  # after recovery: back to cruise at the MRM rate (2 m/s2), not in one step
+            self.target = min(self.cruise, self.target + MRM_DECEL * 3.6 * dt)
         return self.level, self.target
 
 
@@ -98,4 +100,11 @@ if __name__ == "__main__":
     for i in range(16 * 20):
         e.step(i / 20, True, False, m.step(i / 20, True, False), 60.0)
     assert e.level == "mrm" and e.step(16.0, None, False, [], 40.0)[0] == e.step(19.0, None, False, [], 40.0)[0] == "mrm"
+    # recovery after an MRM: back to ok, but the target climbs at 2 m/s2 instead of jumping to cruise
+    e, m, v = Escalation(), Monitor(), 80.0
+    for i in range(int(16 * 20) + 1):
+        t = i / 20
+        lvl, v = e.step(t, t < 14.0, False, m.step(t, t < 14.0, False), v)
+    assert lvl == "ok" and v < 45.0, (lvl, v)
+    assert abs(e.step(17.0, False, False, [], v)[1] - (v + 7.2)) < 1e-6
     print("escalation OK", unresp, recover)
